@@ -681,6 +681,8 @@ import {
   resolveMobileComposerVoiceButtonPlacement,
 } from '@/session/MobileComposerInputRow';
 import { ComposerFrame, nativeComposerFrameAvailable } from '@/session/ComposerFrame';
+import { ComposerGlassButton, useComposerGlassButtonAvailable } from '@/session/ComposerGlassButton';
+import { ComposerGlassSurface } from '@/session/ComposerGlassSurface';
 import { VoiceRecordingPillContent, useMobileVoiceRecordingTimer } from '@/session/VoiceRecordingPill';
 import { VoicePillWidthFrame } from '@/session/voicePillWidthMotion';
 import { useMobileVoiceProcessingIndicator } from '@/session/useMobileVoiceProcessingIndicator';
@@ -7559,6 +7561,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
         accessibilityLabel={t('models.picker.permissionModeAccessibility', { mode: presentation.label })}
         active={permissionSheetOpen}
         disabled={controlBusy || !canUseRemoteSessionControls}
+        glass="regular"
         hitSlop={COMPOSER_CONTROL_HIT_SLOP}
         onPress={() => {
           setModelSheetOpen(false);
@@ -7731,6 +7734,8 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
         disabled={composerLayout.voice.disabled || (!canUseComposer && !voiceIsBusy)}
         disabledStyle={voiceProcessingIndicator.stopping && !sending ? null : undefined}
         delayLongPress={320}
+        glass="surface"
+        glassTintColor={voiceRecordingTimer.label !== null ? colors.surfaceChip : undefined}
         hitSlop={COMPOSER_CONTROL_HIT_SLOP}
         pointerEvents={Platform.OS === 'android' ? 'box-only' : undefined}
         onPressIn={handleVoiceButtonPressIn}
@@ -7795,6 +7800,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
       accessibilityHint={composerLayout.attachment.disabledReason ?? composerSendUnavailableReason ?? undefined}
       active={composerLayout.attachment.active}
       disabled={composerLayout.attachment.disabled || (!canUseComposer && !composerLayout.attachment.active)}
+      glass="regular"
       hitSlop={COMPOSER_CONTROL_HIT_SLOP}
       onPress={() => {
         setModelSheetOpen(false);
@@ -7852,6 +7858,8 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
         accessibilityLabel={composerLayout.attachment.active ? composerLayout.attachment.label : t('session.common.openContextPanel')}
         active={composerLayout.attachment.active}
         disabled={composerLayout.attachment.disabled || (!canUseComposer && !composerLayout.attachment.active)}
+        glass="regular"
+        glassHitSize={MOBILE_COMPOSER_MIN_TOUCH_TARGET}
         onPress={() => {
           setModelSheetOpen(false);
           setContextSheetView('main');
@@ -7863,8 +7871,8 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
         <View
           pointerEvents="none"
           style={[
-            styles.composerInlineToolButton,
-            composerLayout.attachment.active && styles.composerToolButtonActive,
+            !nativeComposerFrameAvailable && styles.composerInlineToolButton,
+            !nativeComposerFrameAvailable && composerLayout.attachment.active && styles.composerToolButtonActive,
           ]}
         >
           <Plus
@@ -7883,6 +7891,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
       accessibilityLabel={t('session.screen.stopSession')}
       accessibilityHint={composerStopDisabledReason ?? undefined}
       disabled={composerStopDisabled}
+      glass="prominent"
       hitSlop={COMPOSER_CONTROL_HIT_SLOP}
       onPress={stopSession}
       pressInFallback
@@ -7919,6 +7928,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
           accessibilityLabel={voiceIsListening ? t('session.screen.voiceStopAndSend') : t('session.screen.sendMessage')}
           accessibilityHint={composerLayout.send.disabledReason ?? composerLayout.guidanceText}
           disabled={composerSendDisabled}
+          glass="prominent"
           hitSlop={COMPOSER_CONTROL_HIT_SLOP}
           onLayout={measureSendButtonTarget}
           onPress={() => { playHaptic('commit'); void send(); }}
@@ -7949,6 +7959,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
               : undefined
           }
           disabled={isVoiceCallActiveElsewhere}
+          glass="prominent"
           hitSlop={COMPOSER_CONTROL_HIT_SLOP}
           onPress={handleStartCompanionVoiceCall}
           pressInFallback
@@ -15073,6 +15084,10 @@ interface RouteActionButtonProps {
   delayLongPress?: number;
   disabled?: boolean;
   disabledStyle?: StyleProp<ViewStyle>;
+  glass?: 'regular' | 'prominent' | 'surface';
+  glassHitSize?: number;
+  glassSize?: number;
+  glassTintColor?: string;
   hitSlop?: PressableProps['hitSlop'];
   nativeID?: string;
   onLayout?: PressableProps['onLayout'];
@@ -15098,6 +15113,10 @@ const RouteActionButton = forwardRef<ViewInstance, RouteActionButtonProps>(funct
   delayLongPress,
   disabled = false,
   disabledStyle,
+  glass,
+  glassHitSize,
+  glassSize,
+  glassTintColor,
   hitSlop,
   nativeID,
   onLayout,
@@ -15114,6 +15133,7 @@ const RouteActionButton = forwardRef<ViewInstance, RouteActionButtonProps>(funct
   testID,
 }, ref) {
   const styles = useThemedStyles(makeStyles);
+  const nativeGlassButton = useComposerGlassButtonAvailable();
   const resolvedDisabledStyle = disabledStyle === undefined ? styles.sendButtonDisabled : disabledStyle;
   const resolvedPressedStyle = pressedStyle === undefined ? styles.routeButtonPressed : pressedStyle;
   const interactionDisabled = disabled || busy || !onPress;
@@ -15132,7 +15152,35 @@ const RouteActionButton = forwardRef<ViewInstance, RouteActionButtonProps>(funct
   const handlePressMove = useCallback((event: GestureResponderEvent) => {
     pressFallback.movePress(event.nativeEvent.pageX, event.nativeEvent.pageY);
   }, [pressFallback]);
-  return (
+  if (
+    nativeGlassButton
+    && (glass === 'regular' || glass === 'prominent')
+    && !onLongPress
+    && !onPressIn
+    && !onPressOut
+    && !onResponderMove
+    && !onTouchCancel
+  ) {
+    return (
+      <ComposerGlassButton
+        ref={ref}
+        accessibilityHint={accessibilityHint}
+        accessibilityLabel={accessibilityLabel}
+        active={active}
+        disabled={interactionDisabled}
+        hitSize={glassHitSize}
+        nativeID={nativeID}
+        onLayout={onLayout}
+        onPress={onPress}
+        prominent={glass === 'prominent'}
+        size={glassSize}
+        testID={testID}
+      >
+        {children}
+      </ComposerGlassButton>
+    );
+  }
+  const pressable = (
     <Pressable
       ref={ref}
       accessibilityHint={accessibilityHint}
@@ -15157,7 +15205,7 @@ const RouteActionButton = forwardRef<ViewInstance, RouteActionButtonProps>(funct
       onTouchCancel={interactionDisabled ? undefined : onTouchCancel}
       pointerEvents={pointerEvents}
       style={({ pressed }) => [
-        style,
+        glass === 'surface' && nativeGlassButton ? styles.voiceGlassHit : style,
         pressed && resolvedPressedStyle,
         interactionDisabled && resolvedDisabledStyle,
       ]}
@@ -15166,6 +15214,19 @@ const RouteActionButton = forwardRef<ViewInstance, RouteActionButtonProps>(funct
       {children}
     </Pressable>
   );
+  if (glass === 'surface' && nativeGlassButton) {
+    return (
+      <ComposerGlassSurface
+        borderRadius={radius.pill}
+        interactive
+        style={[style, interactionDisabled && resolvedDisabledStyle]}
+        tintColor={glassTintColor}
+      >
+        {pressable}
+      </ComposerGlassSurface>
+    );
+  }
+  return pressable;
 });
 
 function ComposerRuntimePill({
@@ -15970,6 +16031,15 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     lineHeight: lineHeight.caption,
   },
   voicePillFill: { overflow: 'hidden', width: '100%' },
+  voiceGlassHit: {
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    flex: 1,
+    height: '100%',
+    justifyContent: 'center',
+    width: '100%',
+  },
   composerInlineToolButton: {
     alignItems: 'center',
     backgroundColor: colors.sheetActionSurface,

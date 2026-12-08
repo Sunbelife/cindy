@@ -374,6 +374,9 @@ import {
   resolveMobileComposerVoiceButtonPlacement,
 } from '@/session/MobileComposerInputRow';
 import { VoiceRecordingPillContent, useMobileVoiceRecordingTimer } from '@/session/VoiceRecordingPill';
+import { ComposerGlassButton } from '@/session/ComposerGlassButton';
+import { ComposerGlassSurface } from '@/session/ComposerGlassSurface';
+import { nativeComposerFrameAvailable } from '@/session/ComposerFrame';
 import { VoicePillWidthFrame } from '@/session/voicePillWidthMotion';
 import { useMobileVoiceProcessingIndicator } from '@/session/useMobileVoiceProcessingIndicator';
 import { useHandheldVoiceKey } from '@/handheld/handheldMode';
@@ -4494,10 +4497,14 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   }, [draft.firstMessage.length, voiceIsListening]);
 
   const renderAttachmentToggleButton = () => (
-    <Pressable
+    <ComposerGlassButton
       accessibilityLabel={t('session.common.openContextPanel')}
-      accessibilityRole="button"
+      active={contextSheetOpen}
       disabled={creating}
+      fallbackStyle={[
+        styles.composerIconButton,
+        contextSheetOpen && styles.composerIconButtonActive,
+      ]}
       hitSlop={10}
       onPress={() => {
         setModelSheetOpen(false);
@@ -4507,11 +4514,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
         setContextSheetView('main');
         setContextSheetOpen(true);
       }}
-      style={({ pressed }) => [
-        styles.composerIconButton,
-        contextSheetOpen && styles.composerIconButtonActive,
-        pressed && styles.pressed,
-      ]}
+      pressedStyle={styles.pressed}
       testID="newSession.attachmentToggleButton"
     >
       <Plus
@@ -4519,10 +4522,10 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
         size={iconSize.sm}
         strokeWidth={iconStroke.regular}
       />
-    </Pressable>
+    </ComposerGlassButton>
   );
   const renderCreateButton = () => (
-    <Pressable
+    <ComposerGlassButton
       accessibilityLabel={creating ? t('session.new.creatingSession') : t('session.new.createAndSend')}
       accessibilityHint={createValidation
         ?? (worktreeBranchPreferenceSaving
@@ -4530,7 +4533,6 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
             : worktreeCreateBlocked && worktreeControlCaptionKey
               ? t(worktreeControlCaptionKey)
               : undefined)}
-      accessibilityRole="button"
       accessibilityState={{
         busy: creating
           || voiceIsProcessing
@@ -4539,13 +4541,12 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
         disabled: !canCreate || undefined,
       }}
       disabled={!canCreate}
+      disabledStyle={styles.sendButtonDisabled}
+      fallbackStyle={styles.sendButton}
       hitSlop={10}
       onPress={() => { playHaptic('commit'); void create(); }}
-      style={({ pressed }) => [
-        styles.sendButton,
-        !canCreate && styles.sendButtonDisabled,
-        pressed && canCreate && styles.sendButtonPressed,
-      ]}
+      pressedStyle={styles.sendButtonPressed}
+      prominent
       testID="newSession.createButton"
     >
       {creating ? (
@@ -4556,7 +4557,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
           size={iconSize.lg}
         />
       )}
-    </Pressable>
+    </ComposerGlassButton>
   );
   const renderPermissionIconButton = () => {
     const presentation = permissionPresentation(displayPermissionMode, displayPermissionLabel);
@@ -4564,13 +4565,14 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
       ? permissionAccentColor(presentation.accent, colors)
       : null;
     return (
-      <Pressable
+      <ComposerGlassButton
         accessibilityLabel={t('models.picker.permissionModeAccessibility', { mode: presentation.label })}
-        accessibilityRole="button"
         accessibilityState={{ expanded: permissionSheetOpen || undefined }}
+        active={permissionSheetOpen}
+        fallbackStyle={styles.composerIconButton}
         hitSlop={10}
         onPress={openPermissionPicker}
-        style={({ pressed }) => [styles.composerIconButton, pressed && styles.pressed]}
+        pressedStyle={styles.pressed}
         testID="newSession.permissionIndicator"
       >
         <presentation.Icon
@@ -4578,7 +4580,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
           size={iconSize.sm}
           strokeWidth={iconStroke.regular}
         />
-      </Pressable>
+      </ComposerGlassButton>
     );
   };
 
@@ -4724,43 +4726,52 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
 
   const renderComposerVoiceButton = (buttonStyle?: StyleProp<ViewStyle>) => (
     <VoicePillWidthFrame hitSlop={10} width={voiceRecordingTimer.pillWidth}>
-      <Pressable
-        accessibilityLabel={voiceIsListening ? t('session.common.voiceStopRecording') : t('session.new.voiceInput')}
-        accessibilityRole="button"
-        accessibilityState={{ busy: voiceIsProcessing || undefined, disabled: creating || undefined }}
-        disabled={creating || voiceIsProcessing}
-        hitSlop={10}
-        onPress={() => {
-          if (voiceStartedOnPressInRef.current) {
-            voiceStartedOnPressInRef.current = false;
-            return;
-          }
-          toggleVoiceRecording();
-        }}
-        onPressIn={handleVoiceButtonPressIn}
-        onTouchCancel={() => {
-          if (!voiceStartedOnPressInRef.current) return;
-          voiceStartedOnPressInRef.current = false;
-          cancelVoiceForDeviceSwitch();
-        }}
-        style={({ pressed }) => [
+      <ComposerGlassSurface
+        borderRadius={radius.pill}
+        interactive
+        style={[
           styles.composerIconButton,
           buttonStyle,
           voiceRecordingTimer.label !== null && styles.composerIconButtonActive,
           styles.voicePillFill,
           (creating || (voiceIsProcessing && !voiceProcessingIndicator.stopping)) && styles.disabled,
-          pressed && styles.pressed,
         ]}
-        testID="newSession.voiceButton"
+        tintColor={voiceRecordingTimer.label !== null ? colors.surfaceChip : undefined}
       >
-        {voiceProcessingIndicator.showProcessing ? (
-          <ActivityIndicator color={colors.textSecondary} size="small" />
-        ) : voiceRecordingTimer.label !== null ? (
-          <VoiceRecordingPillContent label={voiceRecordingTimer.label} testID="newSession.voiceRecordingPill" />
-        ) : (
-          <Mic color={colors.textSecondary} size={iconSize.sm} strokeWidth={iconStroke.regular} />
-        )}
-      </Pressable>
+        <Pressable
+          accessibilityLabel={voiceIsListening ? t('session.common.voiceStopRecording') : t('session.new.voiceInput')}
+          accessibilityRole="button"
+          accessibilityState={{ busy: voiceIsProcessing || undefined, disabled: creating || undefined }}
+          disabled={creating || voiceIsProcessing}
+          hitSlop={10}
+          onPress={() => {
+            if (voiceStartedOnPressInRef.current) {
+              voiceStartedOnPressInRef.current = false;
+              return;
+            }
+            toggleVoiceRecording();
+          }}
+          onPressIn={handleVoiceButtonPressIn}
+          onTouchCancel={() => {
+            if (!voiceStartedOnPressInRef.current) return;
+            voiceStartedOnPressInRef.current = false;
+            cancelVoiceForDeviceSwitch();
+          }}
+          style={({ pressed }) => [
+            styles.voiceGlassHit,
+            pressed && styles.pressed,
+          ]}
+          testID="newSession.voiceButton"
+        >
+          {voiceProcessingIndicator.showProcessing ? (
+            <ActivityIndicator color={colors.textSecondary} size="small" />
+          ) : voiceRecordingTimer.label !== null ? (
+            <VoiceRecordingPillContent label={voiceRecordingTimer.label} testID="newSession.voiceRecordingPill" />
+          ) : (
+            <Mic color={colors.textSecondary} size={iconSize.sm} strokeWidth={iconStroke.regular} />
+          )}
+        </Pressable>
+      </ComposerGlassSurface>
     </VoicePillWidthFrame>
   );
 
@@ -4996,10 +5007,12 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
 
   const renderComposerCompactLeading = () => (
     <View style={styles.composerCompactLeading}>
-      <Pressable
+      <ComposerGlassButton
         accessibilityLabel={t('session.common.openContextPanel')}
-        accessibilityRole="button"
+        active={contextSheetOpen}
         disabled={creating}
+        fallbackStyle={styles.composerCompactAttachmentHit}
+        hitSize={MOBILE_COMPOSER_MIN_TOUCH_TARGET}
         onPress={() => {
           setModelSheetOpen(false);
           setAgentPickerOpen(false);
@@ -5008,17 +5021,14 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
           setContextSheetView('main');
           setContextSheetOpen(true);
         }}
-        style={({ pressed }) => [
-          styles.composerCompactAttachmentHit,
-          pressed && styles.pressed,
-        ]}
+        pressedStyle={styles.pressed}
         testID="newSession.attachmentToggleButton"
       >
         <View
           pointerEvents="none"
           style={[
-            styles.composerIconButton,
-            contextSheetOpen && styles.composerIconButtonActive,
+            !nativeComposerFrameAvailable && styles.composerIconButton,
+            !nativeComposerFrameAvailable && contextSheetOpen && styles.composerIconButtonActive,
           ]}
         >
           <Plus
@@ -5027,7 +5037,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
             strokeWidth={iconStroke.regular}
           />
         </View>
-      </Pressable>
+      </ComposerGlassButton>
       {renderComposerCollapsedAttachmentBadge()}
     </View>
   );
@@ -8573,6 +8583,15 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   voicePillFill: { overflow: 'hidden', width: '100%' },
+  voiceGlassHit: {
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    flex: 1,
+    height: '100%',
+    justifyContent: 'center',
+    width: '100%',
+  },
   composerIconButton: {
     alignItems: 'center',
     backgroundColor: colors.sheetActionSurface,

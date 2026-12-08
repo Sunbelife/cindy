@@ -24,6 +24,7 @@ import {
 } from '@/theme';
 
 import { ModelSpeedIcon } from './ModelSpeedIcon';
+import { ComposerGlassSurface } from './ComposerGlassSurface';
 
 type SpeedValue = boolean | 'ultrafast';
 type SpeedKey = 'standard' | 'fast' | 'ultrafast';
@@ -231,7 +232,7 @@ export function ComposerModelEffortPill({
   );
 
   return (
-    <View style={[styles.pill, style]}>
+    <ComposerGlassSurface borderRadius={radius.pill} interactive style={[styles.pill, style]}>
       <Pressable
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
@@ -271,7 +272,7 @@ export function ComposerModelEffortPill({
           </NativePullDownMenu>
         </>
       ) : null}
-    </View>
+    </ComposerGlassSurface>
   );
 }
 

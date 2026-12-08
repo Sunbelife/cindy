@@ -51,6 +51,7 @@ import { ContextSheetMediaAddButton, useContextSheetMediaSelection } from './Con
 import { RecentPhotosStrip } from './ContextSheetMediaViews';
 import { ImageLightbox } from './ImageLightbox';
 import { ComposerToolbarLeftGroup, ComposerToolbarSpacer } from './MobileComposerInputRow';
+import { ComposerGlassButton } from './ComposerGlassButton';
 import { CompanionFadeIn } from './CompanionEntering';
 import { nextBotGroupSendAttempt, type BotGroupSendAttempt } from './botGroupRemote';
 import { canBrowsePhotoLibraryDirectly } from './photoLibraryPolicy';
@@ -379,12 +380,12 @@ export function BotGroupComposer({
             : t('groupChat.composer.placeholder'));
 
   const moreLabel = t('groupChat.composer.more');
-  const plusButton = (onPress: (() => void) | undefined) => <Pressable accessibilityRole="button" accessibilityLabel={moreLabel}
-    hitSlop={CONTROL_HIT_SLOP} disabled={!online} onPress={onPress}
-    style={({ pressed }) => [styles.control, styles.plus, pressed && mobileInteractionStyles.pressed, !online && styles.disabled]}
+  const plusButton = (onPress: (() => void) | undefined) => <ComposerGlassButton accessibilityLabel={moreLabel}
+    hitSlop={CONTROL_HIT_SLOP} disabled={!online} onPress={onPress} size={CONTROL_SIZE}
+    fallbackStyle={[styles.control, styles.plus]} pressedStyle={mobileInteractionStyles.pressed} disabledStyle={styles.disabled}
     testID="botGroup.composer.more">
     <Plus size={iconSize.sm} color={colors.textSecondary} strokeWidth={iconStroke.regular} />
-  </Pressable>;
+  </ComposerGlassButton>;
   const plus = attachmentsSupported ? plusButton(() => { tray.armMediaTap(); setSheetOpen(true); }) : null;
   const leading = hasAttachments ? <View style={styles.leading}>
     {plus}
@@ -395,17 +396,18 @@ export function BotGroupComposer({
   const previewUrl = previewId ? tray.galleryImages.find((image) => image.key === previewId)?.url ?? null : null;
 
   const actionDisabled = showStop ? stopping || stopPending : !canSend || sending;
-  const trailing = <Pressable accessibilityRole="button"
+  const trailing = <ComposerGlassButton
     accessibilityLabel={showStop ? t('groupChat.composer.stop') : t('groupChat.composer.send')}
     accessibilityState={{ disabled: actionDisabled, busy: sending || stopping || stopPending || undefined }}
     disabled={actionDisabled} hitSlop={CONTROL_HIT_SLOP} onPress={() => void (showStop ? stop() : send())}
-    style={({ pressed }) => [styles.control, styles.send, actionDisabled && styles.sendInactive, pressed && mobileInteractionStyles.pressed]}
+    prominent size={CONTROL_SIZE}
+    fallbackStyle={[styles.control, styles.send]} disabledStyle={styles.sendInactive} pressedStyle={mobileInteractionStyles.pressed}
     testID={showStop ? 'botGroup.composer.stop' : 'botGroup.composer.send'}>
     {showStop
       ? <Square size={iconSize.xs} color={actionDisabled ? colors.textSecondary : colors.ctaText}
         fill={actionDisabled ? colors.textSecondary : colors.ctaText} strokeWidth={iconStroke.thin} />
       : <PaperPlaneIcon color={actionDisabled ? colors.textSecondary : colors.ctaText} size={iconSize.lg} />}
-  </Pressable>;
+  </ComposerGlassButton>;
 
   return <View style={styles.wrap} testID="botGroup.composer">
     {pickerOpen && query ? <View style={styles.picker} accessibilityLabel={t('groupChat.mention.label')} testID="botGroup.mentionPicker">

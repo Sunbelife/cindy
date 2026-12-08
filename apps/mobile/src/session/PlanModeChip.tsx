@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { MOBILE_COMPOSER_CONTROL_SIZE } from '@/session/composerVoiceButtonAnchor';
+import { ComposerGlassSurface } from '@/session/ComposerGlassSurface';
 import { fontWeight, iconSize, iconStroke, lineHeight, radius, spacing, typeScale, useTheme, useThemedStyles, type ThemeColors } from '@/theme';
 
 export interface PlanModeChipProps {
@@ -42,10 +43,10 @@ export function PlanModeChip({ onExit, disabled, testID, icon, label, exitAccess
   );
   if (!onPress) {
     return (
-      <View style={styles.chip} testID={testID}>
+      <ComposerGlassSurface borderRadius={radius.pill} interactive style={styles.chip} testID={testID}>
         {body}
         {exit}
-      </View>
+      </ComposerGlassSurface>
     );
   }
   return (
@@ -59,10 +60,10 @@ export function PlanModeChip({ onExit, disabled, testID, icon, label, exitAccess
       testID={testID ? `${testID}.open` : undefined}
     >
       {({ pressed }) => (
-        <View style={[styles.chip, pressed && styles.pressed]} testID={testID}>
+        <ComposerGlassSurface borderRadius={radius.pill} interactive style={[styles.chip, pressed && styles.pressed]} testID={testID}>
           <View style={styles.body}>{body}</View>
           {exit}
-        </View>
+        </ComposerGlassSurface>
       )}
     </Pressable>
   );

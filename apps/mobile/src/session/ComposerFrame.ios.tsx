@@ -15,26 +15,26 @@ export const nativeComposerFrameAvailable = isLiquidGlassAvailable();
 export function ComposerFrame({ expanded, unframed, style, children, entryTransitionId, onEntryTransitionComplete, expandToken, ...contentProps }: ComposerFrameProps) {
   const { mode } = useTheme();
   if (unframed || !nativeComposerFrameAvailable) return <View {...contentProps} style={style}>{children}</View>;
-  if (entryTransitionId || expandToken != null) return (
-    <GlassView {...contentProps} colorScheme={mode} glassEffectStyle="regular" isInteractive={false}
-      style={[style, { borderRadius: composerGeometry.cornerRadius }]}>
-      {children}
-      {MorphTarget ? <MorphTarget transitionId={entryTransitionId ?? ''} expandToken={expandToken ?? ''}
-        expanded={Boolean(expanded)} cornerRadius={composerGeometry.cornerRadius}
-        onComplete={() => onEntryTransitionComplete?.()}
-        pointerEvents="none" style={StyleSheet.absoluteFill} /> : null}
-    </GlassView>
-  );
   return (
-    <View {...contentProps} style={style}>
-      <GlassView
-        pointerEvents="none"
-        colorScheme={mode}
-        glassEffectStyle="regular"
-        isInteractive={false}
-        style={[StyleSheet.absoluteFill, { borderRadius: composerGeometry.cornerRadius }]}
-      />
+    <GlassView
+      {...contentProps}
+      colorScheme={mode}
+      glassEffectStyle="regular"
+      isInteractive
+      style={[style, { borderRadius: composerGeometry.cornerRadius }]}
+    >
       {children}
-    </View>
+      {(entryTransitionId || expandToken != null) && MorphTarget ? (
+        <MorphTarget
+          transitionId={entryTransitionId ?? ''}
+          expandToken={expandToken ?? ''}
+          expanded={Boolean(expanded)}
+          cornerRadius={composerGeometry.cornerRadius}
+          onComplete={() => onEntryTransitionComplete?.()}
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+    </GlassView>
   );
 }

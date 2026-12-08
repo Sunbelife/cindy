@@ -3,7 +3,7 @@
     "name": "Cindy",
     "slug": "xdt-maker-mobile",
     "scheme": "cindycn",
-    "version": "0.1.0",
+    "version": "9.9.9",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -26,7 +26,7 @@
     "ios": {
       "bundleIdentifier": "com.xd.cindycn",
       "usesAppleSignIn": true,
-      "buildNumber": "2026072301",
+      "buildNumber": "2026120901",
       "entitlements": {
         "aps-environment": "production"
       },
